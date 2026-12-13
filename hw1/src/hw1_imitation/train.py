@@ -19,8 +19,8 @@ from hw1_imitation.data import (
     download_pusht,
     load_pusht_zarr,
 )
-from hw1_imitation.model import build_policy, PolicyType
-from hw1_imitation.evaluation import Logger
+from hw1_imitation.model import MSEPolicy, build_policy, PolicyType
+from hw1_imitation.evaluation import Logger, evaluate_policy
 
 LOGDIR_PREFIX = "exp"
 
@@ -127,7 +127,35 @@ def run_training(config: TrainConfig) -> None:
     )
     logger = Logger(log_dir)
 
-    ### TODO: PUT YOUR MAIN TRAINING LOOP HERE ###
+    # Training loop
+    optimizer = torch.optim.AdamW(
+        model.parameters(), config.lr, weight_decay=config.weight_decay
+    )
+    global_step = 0
+    for epoch in range(1, config.num_epochs + 1):
+        print(f"Epoch {epoch} started")
+        print("==========================")
+        for states, expert_actions in loader:
+            optimizer.zero_grad()
+            loss = model.compute_loss(states, expert_actions)
+            loss.backward()
+            optimizer.step()
+            if global_step % config.log_interval == 0:
+                print(f"Step {global_step} loss: {loss.item():.4f}")
+                wandb.log({"train_loss": loss.item()}, step=global_step)
+            if global_step % 10000 == 0:
+                evaluate_policy(
+                    model,
+                    normalizer,
+                    device,
+                    config.chunk_size,
+                    config.video_size,
+                    config.num_video_episodes,
+                    config.flow_num_steps,
+                    global_step,
+                    logger,
+                )
+            global_step += 1
 
     logger.dump_for_grading()
 
