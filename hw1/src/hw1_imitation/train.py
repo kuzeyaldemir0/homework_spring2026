@@ -31,7 +31,7 @@ class TrainConfig:
     data_dir: Path = Path("data")
 
     # The policy type -- either MSE or flow.
-    policy_type: PolicyType = "mse"
+    policy_type: PolicyType = "flow"
     # The number of denoising steps to use for the flow policy (has no effect for the MSE policy).
     flow_num_steps: int = 10
     # The action chunk size.
@@ -136,6 +136,8 @@ def run_training(config: TrainConfig) -> None:
         print(f"Epoch {epoch} started")
         print("==========================")
         for states, expert_actions in loader:
+            states = states.to(device)
+            expert_actions = expert_actions.to(device)
             optimizer.zero_grad()
             loss = model.compute_loss(states, expert_actions)
             loss.backward()
@@ -143,7 +145,7 @@ def run_training(config: TrainConfig) -> None:
             if global_step % config.log_interval == 0:
                 print(f"Step {global_step} loss: {loss.item():.4f}")
                 wandb.log({"train_loss": loss.item()}, step=global_step)
-            if global_step % 10000 == 0:
+            if global_step % config.eval_interval == 0:
                 evaluate_policy(
                     model,
                     normalizer,
