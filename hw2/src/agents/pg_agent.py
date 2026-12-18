@@ -94,14 +94,32 @@ class PGAgent(nn.Module):
         Note that all entries of the output list should be the exact same because each sum is from 0 to T (and doesn't
         involve t)!
         """
-        return None
+        T = len(rewards) - 1
+        returns = []
+        acc = 0
+        for t_prime in range(T + 1):
+            acc += (self.gamma ** t_prime) * rewards[t_prime]
+        for _ in range(T + 1):
+            returns.append(acc)
+
+        return returns
 
     def _discounted_reward_to_go(self, rewards: Sequence[float]) -> Sequence[float]:
         """
         Helper function which takes a list of rewards {r_0, r_1, ..., r_t', ... r_T} and returns a list where the entry
         in each index t is sum_{t'=t}^T gamma^(t'-t) * r_{t'}.
         """
-        return None
+        T = len(rewards) - 1
+        returns = []
+        for t in range(T + 1):
+            t_prime = t
+            acc = 0
+            while(t_prime <= T):
+                acc += (self.gamma ** (t_prime - t)) * rewards[t_prime]
+                t_prime += 1
+            returns.append(acc)
+
+        return returns
 
     def _calculate_q_vals(self, rewards: Sequence[np.ndarray]) -> Sequence[np.ndarray]:
         """Monte Carlo estimation of the Q function."""
