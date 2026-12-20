@@ -103,10 +103,19 @@ class MLPPolicyPG(MLPPolicy):
         advantages = ptu.from_numpy(advantages)
 
         # TODO: compute the policy gradient actor loss
-        loss = None
+        batch_size = obs.shape[0]
+        if self.discrete:
+            logits = self.logits_net(obs)
+            categorical_dist = distributions.Categorical(logits=logits)
+            action_log_probs = categorical_dist.log_prob(actions)
+            loss = - (torch.sum(action_log_probs * advantages) / batch_size)
+        else:
+            print('The continuous scenario is not yet covered.')
 
         # TODO: perform an optimizer step
-        pass
+        self.optimizer.zero_grad()
+        loss.backward()
+        self.optimizer.step()
 
         return {
             "Actor Loss": loss.item(),
