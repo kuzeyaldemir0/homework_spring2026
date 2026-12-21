@@ -182,6 +182,8 @@ class PGAgent(nn.Module):
 
         # TODO: normalize the advantages to have a mean of zero and a standard deviation of one within the batch
         if self.normalize_advantages:
-            pass
+            mean = np.mean(advantages)
+            std = np.std(advantages)
+            advantages = (advantages - mean) / (std + 1e-8)
 
         return advantages
