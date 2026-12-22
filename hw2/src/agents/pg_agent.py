@@ -152,7 +152,7 @@ class PGAgent(nn.Module):
     ) -> np.ndarray:
         """Computes advantages by (possibly) subtracting a value baseline from the estimated Q-values.
 
-        Operates on flat 1D NumPy arrays.
+        Operates on NumPy arrays with a leading batch dimension.
         """
         if self.critic is None:
             advantages = q_values
@@ -165,7 +165,6 @@ class PGAgent(nn.Module):
                 # if using a baseline, but not GAE, what are the advantages?
                 advantages = q_values - values
             else:
-                # TODO: implement GAE
                 batch_size = obs.shape[0]
 
                 # HINT: append a dummy T+1 value for simpler recursive calculation
@@ -176,12 +175,21 @@ class PGAgent(nn.Module):
                     # TODO: recursively compute advantage estimates starting from timestep T.
                     # HINT: use terminals to handle edge cases. terminals[i] is 1 if the state is the last in its
                     # trajectory, and 0 otherwise.
-                    pass
+                    if terminals[i] == 1:
+                        # The current state is the last in its trajectory.
+                        advantages[i] = rewards[i] - values[i]
+                    else:
+                        advantages[i] = (
+                            rewards[i]
+                            + self.gamma * values[i + 1]
+                            - values[i]
+                            + self.gamma * self.gae_lambda * advantages[i + 1]
+                        )
 
                 # remove dummy advantage
                 advantages = advantages[:-1]
 
-        # TODO: normalize the advantages to have a mean of zero and a standard deviation of one within the batch
+        # normalize the advantages to have a mean of zero and a standard deviation of one within the batch
         if self.normalize_advantages:
             mean = np.mean(advantages)
             std = np.std(advantages)
