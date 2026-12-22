@@ -65,7 +65,7 @@ class PGAgent(nn.Module):
         # step 1: calculate Q values of each (s_t, a_t) point, using rewards (r_0, ..., r_t, ..., r_T)
         q_values: Sequence[np.ndarray] = self._calculate_q_vals(rewards)
 
-        # TODO: flatten the lists of arrays into single arrays, so that the rest of the code can be written
+        # flatten the lists of arrays into single arrays, so that the rest of the code can be written
         # in a vectorized way. obs, actions, rewards, terminals, and q_values
         # should all be arrays with a leading dimension of `batch_size` beyond this point.
         obs = np.concatenate(obs, axis=0)
@@ -80,7 +80,7 @@ class PGAgent(nn.Module):
         )
 
         # step 3: use all datapoints (s_t, a_t, adv_t) to update the PG actor/policy
-        # TODO: update the PG actor/policy network once using the advantages
+        # update the PG actor/policy network once using the advantages
         info: dict = self.actor.update(obs, actions, advantages)
 
         # step 4: if needed, use all datapoints (s_t, a_t, q_t) to update the PG critic/baseline

@@ -59,14 +59,15 @@ class MLPPolicy(nn.Module):
     @torch.no_grad()
     def get_action(self, obs: np.ndarray) -> np.ndarray:
         """Takes a single observation (as a numpy array) and returns a single action (as a numpy array)."""
-        # TODO: implement get_action
+        # implement get_action
         if self.discrete:
-            logits = self.forward(ptu.from_numpy(obs))
-            categorical_dist = distributions.Categorical(logits=logits)
+            categorical_dist = self(ptu.from_numpy(obs))
             sampled_action = categorical_dist.sample()
             return ptu.to_numpy(sampled_action)
         else:
-            pass
+            normal_dist = self(ptu.from_numpy(obs))
+            sampled_action = normal_dist.sample()
+            return ptu.to_numpy(sampled_action)
 
     def forward(self, obs: torch.FloatTensor):
         """
@@ -74,11 +75,11 @@ class MLPPolicy(nn.Module):
         able to differentiate through it. For example, you can return a torch.FloatTensor. You can also return more
         flexible objects, such as a `torch.distributions.Distribution` object. It's up to you!
         """
-        # TODO: implement forward pass
+        # implement forward pass
         if self.discrete:
-            return self.logits_net(obs)
+            return distributions.Categorical(logits=self.logits_net(obs))
         else:
-            pass
+            return distributions.Normal(self.mean_net(obs), torch.exp(self.logstd))
 
     def update(self, obs: np.ndarray, actions: np.ndarray, *args, **kwargs) -> dict:
         """
@@ -102,17 +103,26 @@ class MLPPolicyPG(MLPPolicy):
         actions = ptu.from_numpy(actions)
         advantages = ptu.from_numpy(advantages)
 
-        # TODO: compute the policy gradient actor loss
+        # compute the policy gradient actor loss
         batch_size = obs.shape[0]
         if self.discrete:
-            logits = self.logits_net(obs)
-            categorical_dist = distributions.Categorical(logits=logits)
+            categorical_dist = self(obs)
             action_log_probs = categorical_dist.log_prob(actions)
+            
+            if action_log_probs.ndim > 1:
+                action_log_probs = torch.sum(action_log_probs, dim=-1)
+            
             loss = - (torch.sum(action_log_probs * advantages) / batch_size)
         else:
-            print('The continuous scenario is not yet covered.')
+            normal_dist = self(obs)
+            action_log_probs = normal_dist.log_prob(actions)
 
-        # TODO: perform an optimizer step
+            if action_log_probs.ndim > 1:
+                action_log_probs = torch.sum(action_log_probs, dim=-1)
+            
+            loss = - (torch.sum(action_log_probs * advantages) / batch_size)
+
+        # perform an optimizer step
         self.optimizer.zero_grad()
         loss.backward()
         self.optimizer.step()
